@@ -7,6 +7,7 @@ import { MonthlyRequestStatus } from "../../components/requests/MonthlyRequestSt
 import { MyRequestsTable } from "../../components/requests/MyRequestsTable";
 import { RequestForm } from "../../components/requests/RequestForm";
 import { SettingsScreen } from "../../components/settings/SettingsScreen";
+import { ReportsPanel } from "../../components/reports/ReportsPanel";
 import type { Lang, Role } from "../../types";
 
 export function GenericStaffDashboard({
@@ -42,6 +43,7 @@ export function GenericStaffDashboard({
           setActiveNav("requests");
         }} />}
       {activeNav === "settings" && <SettingsScreen lang={lang} role={role} />}
+      {activeNav === "reports" && <ReportsPanel lang={lang} role={role} />}
     </DashboardLayout>
   );
 }

@@ -40,7 +40,7 @@ class StockReceiptService
                 fn ($item) => ($item['quantity_received']) * ($item['unit_cost'] ?? 0)
             );
 
-            $vatPercentage = VatRate::currentPercentage();
+            $vatPercentage = VatRate::currentPercentage($data['received_date']);
             $vatAmount = round($subtotal * ($vatPercentage / 100), 2);
             $totalWithVat = round($subtotal + $vatAmount, 2);
 
@@ -194,7 +194,7 @@ class StockReceiptService
             );
 
          
-            $vatPercentage = VatRate::currentPercentage();
+            $vatPercentage = VatRate::currentPercentage($data['received_date']);
 
             $vatAmount = round(
                 $subtotal * ($vatPercentage / 100),

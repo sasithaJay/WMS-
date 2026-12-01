@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { AxiosError } from "axios";
 
-import { getItems } from "../../../services/ItemService";
+import { getItemCategories, getItems } from "../../../services/ItemService";
 import { createStockRequest } from "../../../services/stockRequestService";
 import { getDsOffices, type DsOffice } from "../../../services/dsOfficeService";
 import { t } from "../../constants/translations";
@@ -20,17 +20,11 @@ import type {
   CreateStockRequestPayload,
   StockRequestContext,
 } from "../../types/stockRequests";
-
-interface Item {
-  id: number;
-  item_code: string;
-  name_en: string;
-  name_si?: string;
-}
+import type { InventoryItem, ItemCategory } from "../../types/inventory";
 
 interface RequestRow {
   rowId: string;
-  item_id: number | "";
+  item: InventoryItem;
   qty: number;
 }
 
@@ -59,14 +53,23 @@ export function RequestForm({
   const [reqType, setReqType] = useState<"personal" | "section" | "ds_office">(
     "personal"
   );
-  const [rows, setRows] = useState<RequestRow[]>([
-    { rowId: createRowId(), item_id: "", qty: 1 },
-  ]);
+  const [rows, setRows] = useState<RequestRow[]>([]);
   const [notes, setNotes] = useState("");
-  const [search, setSearch] = useState("");
-
-  const [items, setItems] = useState<Item[]>([]);
-  const [loadingItems, setLoadingItems] = useState(true);
+  const [categories, setCategories] = useState<ItemCategory[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [categoryError, setCategoryError] = useState("");
+  const [mainCategoryId, setMainCategoryId] = useState<number | null>(null);
+  const [secondaryCategoryId, setSecondaryCategoryId] = useState<number | null>(null);
+  const [itemsByCategory, setItemsByCategory] = useState<Record<number, InventoryItem[]>>({});
+  const [loadingItems, setLoadingItems] = useState(false);
+  const [itemError, setItemError] = useState("");
+  const [itemSearch, setItemSearch] = useState("");
+  const [selectedItemIds, setSelectedItemIds] = useState<Set<number>>(new Set());
+  const [selectedQuantities, setSelectedQuantities] = useState<Record<number, number>>({});
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [mobileStep, setMobileStep] = useState(1);
+  const [selectionError, setSelectionError] = useState("");
+  const items = secondaryCategoryId === null ? [] : itemsByCategory[secondaryCategoryId] ?? [];
 
   const isFA = role === "SECTION_HEAD";
   const isCommissioner = role === "COMMISSIONER";
@@ -103,15 +106,55 @@ export function RequestForm({
   }, []);
 
   useEffect(() => {
-    if (isCommissioner && !selectedDivisionId) {
-      setItems([]);
-      return;
-    }
-    loadItems();
-  }, [selectedDivisionId]);
+    let active = true;
+    getItemCategories()
+      .then((data) => { if (active) setCategories(data); })
+      .catch(() => {
+        if (active) setCategoryError(t(lang, "Unable to load categories. Please try again.", "කාණ්ඩ පූරණය කළ නොහැක. නැවත උත්සාහ කරන්න."));
+      })
+      .finally(() => { if (active) setLoadingCategories(false); });
+    return () => { active = false; };
+  }, [lang]);
 
   useEffect(() => {
-    setRows([{ rowId: createRowId(), item_id: "", qty: 1 }]);
+    if (!secondaryCategoryId || (isCommissioner && !selectedDivisionId)) {
+      setLoadingItems(false);
+      return;
+    }
+    if (itemsByCategory[secondaryCategoryId] !== undefined) {
+      setLoadingItems(false);
+      setItemError("");
+      return;
+    }
+    let active = true;
+    setLoadingItems(true);
+    setItemError("");
+    getItems({
+      per_page: 500,
+      category_id: secondaryCategoryId,
+      is_active: true,
+      ...(isCommissioner ? { division_id: selectedDivisionId as number } : {}),
+    })
+      .then((response) => {
+        if (active) {
+          setItemsByCategory((current) => ({ ...current, [secondaryCategoryId]: response.data }));
+        }
+      })
+      .catch(() => {
+        if (active) setItemError(t(lang, "Unable to load items. Please try again.", "භාණ්ඩ පූරණය කළ නොහැක. නැවත උත්සාහ කරන්න."));
+      })
+      .finally(() => { if (active) setLoadingItems(false); });
+    return () => { active = false; };
+  }, [secondaryCategoryId, selectedDivisionId, isCommissioner, itemsByCategory, lang]);
+
+  useEffect(() => {
+    setRows([]);
+    setPickerOpen(false);
+    setMainCategoryId(null);
+    setSecondaryCategoryId(null);
+    setItemsByCategory({});
+    setSelectedItemIds(new Set());
+    setSelectedQuantities({});
   }, [selectedDivisionId]);
 
   useEffect(() => {
@@ -119,23 +162,6 @@ export function RequestForm({
       loadDsOffices();
     }
   }, [reqType]);
-
-  async function loadItems() {
-    try {
-      setLoadingItems(true);
-      const response = await getItems({
-        per_page: 500,
-        ...(isCommissioner && selectedDivisionId
-          ? { division_id: selectedDivisionId as number }
-          : {}),
-      });
-      setItems(response.data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoadingItems(false);
-    }
-  }
 
   async function loadDsOffices() {
     try {
@@ -149,26 +175,67 @@ export function RequestForm({
     }
   }
 
-  const filteredItems = items.filter(
-    (it) =>
-      it.name_en.toLowerCase().includes(search.toLowerCase()) ||
-      it.item_code.toLowerCase().includes(search.toLowerCase())
-  );
+  const mainCategories = categories.filter((category) => !category.parent_category_id);
+  const secondaryCategories = categories.filter((category) => category.parent_category_id === mainCategoryId);
+  const filteredItems = items.filter((item) => {
+    const query = itemSearch.trim().toLowerCase();
+    return !query || item.name_en.toLowerCase().includes(query) || (item.name_si ?? "").toLowerCase().includes(query) || item.item_code.toLowerCase().includes(query);
+  });
 
-  const addRow = () =>
-    setRows((r) => [...r, { rowId: createRowId(), item_id: "", qty: 1 }]);
+  const openPicker = () => {
+    setMainCategoryId(null);
+    setSecondaryCategoryId(null);
+    setSelectedItemIds(new Set());
+    setSelectedQuantities({});
+    setItemSearch("");
+    setSelectionError("");
+    setMobileStep(1);
+    setPickerOpen(true);
+  };
 
-  const removeRow = (rowId: string) =>
-    setRows((r) => (r.length === 1 ? r : r.filter((row) => row.rowId !== rowId)));
+  const addSelectedItems = () => {
+    const selectedItems = Object.values(itemsByCategory)
+      .flat()
+      .filter((item) => selectedItemIds.has(item.id));
+    if (!selectedItems.length) return;
+    if (selectedItems.some((item) => rows.some((row) => row.item.id === item.id))) {
+      setSelectionError(t(lang, "This item is already in your request.", "මෙම භාණ්ඩය දැනටමත් ඔබගේ ඉල්ලීමේ ඇත."));
+      return;
+    }
+    setRows((current) => [
+      ...current,
+      ...selectedItems.map((item) => ({
+        rowId: createRowId(),
+        item,
+        qty: selectedQuantities[item.id] ?? 1,
+      })),
+    ]);
+    setSelectedItemIds(new Set());
+    setSelectedQuantities({});
+    setPickerOpen(false);
+    setSelectionError("");
+  };
 
-  const setRow = (
-    rowId: string,
-    field: keyof Omit<RequestRow, "rowId">,
-    val: string | number
-  ) =>
-    setRows((r) =>
-      r.map((row) => (row.rowId === rowId ? { ...row, [field]: val } : row))
-    );
+  const toggleItemSelection = (itemId: number) => {
+    const next = new Set(selectedItemIds);
+    if (next.has(itemId)) {
+      next.delete(itemId);
+      setSelectedQuantities((current) => {
+        const quantities = { ...current };
+        delete quantities[itemId];
+        return quantities;
+      });
+    } else {
+      next.add(itemId);
+      setSelectedQuantities((current) => ({ ...current, [itemId]: current[itemId] ?? 1 }));
+    }
+    setSelectedItemIds(next);
+    setSelectionError("");
+  };
+
+  const removeRow = (rowId: string) => setRows((current) => current.filter((row) => row.rowId !== rowId));
+  const setQuantity = (rowId: string, qty: number) =>
+    setRows((current) => current.map((row) => row.rowId === rowId ? { ...row, qty } : row));
 
   function applyServerErrors(errors: Record<string, string[]>) {
     const flat: Record<string, string> = {};
@@ -191,10 +258,10 @@ export function RequestForm({
         "කරුණාකර ප්‍රාදේශීය ලේකම් කාර්යාලය තෝරන්න."
       );
     }
-    if (rows.some((r) => r.item_id === "")) {
-      return t(lang, "Select an item in every row.", "සෑම පේළියකටම භාණ්ඩයක් තෝරන්න.");
+    if (rows.length === 0) {
+      return t(lang, "Add at least one item to your request.", "ඔබගේ ඉල්ලීමට අවම වශයෙන් එක් භාණ්ඩයක්වත් එක් කරන්න.");
     }
-    const ids = rows.map((r) => r.item_id).filter((v) => v !== "");
+    const ids = rows.map((r) => r.item.id);
     if (new Set(ids).size !== ids.length) {
       return t(lang, "The same item cannot be added twice.", "එකම භාණ්ඩය දෙවතාවක් එකතු කළ නොහැක.");
     }
@@ -222,7 +289,7 @@ export function RequestForm({
       request_context: context,
       notes: notes.trim() || undefined,
       items: rows.map((r) => ({
-        item_id: r.item_id as number,
+        item_id: r.item.id,
         quantity_requested: r.qty,
       })),
       ...(isCommissioner && selectedDivisionId
@@ -283,7 +350,7 @@ export function RequestForm({
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
+    <div className="mx-auto w-full max-w-6xl space-y-4 sm:space-y-5">
       {/* REQUEST TYPE TABS */}
       {isFA && (
         <div className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-2xl border border-slate-200/60 overflow-x-auto no-scrollbar w-full sm:w-fit">
@@ -472,117 +539,41 @@ export function RequestForm({
           </div>
         )}
 
-        {/* ITEM SEARCH FILTER */}
-        <div className="relative">
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t(
-              lang,
-              "Search items by name or code…",
-              "නාමය හෝ කේතය මගින් සෙවීම…"
-            )}
-            className="w-full h-10 pl-9 pr-3.5 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-medium text-slate-900 outline-none focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all placeholder:text-slate-400"
-          />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
-        </div>
-
-        {/* DYNAMIC ITEM ROWS */}
-        <div className="space-y-3 pt-1">
-          {rows.map((row, i) => (
-            <div
-              key={row.rowId}
-              className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 sm:items-end bg-slate-50/50 p-3 sm:p-0 rounded-xl sm:bg-transparent border sm:border-0 border-slate-200/60"
-            >
-              {/* Item Select Field */}
-              <div className="flex-1 min-w-0">
-                {i === 0 && (
-                  <label className="hidden sm:block text-xs font-bold text-slate-700 mb-1.5">
-                    {t(lang, "Item", "භාණ්ඩය")}
-                  </label>
-                )}
-
-                <select
-                  disabled={
-                    (isCommissioner && !selectedDivisionId) ||
-                    (isAo && reqType === "ds_office" && !selectedOrgId) ||
-                    loadingItems
-                  }
-                  value={row.item_id === "" ? "" : String(row.item_id)}
-                  onChange={(e) =>
-                    setRow(
-                      row.rowId,
-                      "item_id",
-                      e.target.value === "" ? "" : Number(e.target.value)
-                    )
-                  }
-                  className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <option value="">
-                    {isCommissioner && !selectedDivisionId
-                      ? t(lang, "Select store first…", "පළමුව ගබඩාව තෝරන්න…")
-                      : isAo && reqType === "ds_office" && !selectedOrgId
-                      ? t(lang, "Select DS Office first…", "පළමුව කාර්යාලය තෝරන්න…")
-                      : loadingItems
-                      ? t(lang, "Loading items…", "පූරණය වෙමින්…")
-                      : t(lang, "Select item…", "භාණ්ඩය තෝරන්න…")}
-                  </option>
-                  {(search ? filteredItems : items).map((it) => (
-                    <option key={it.id} value={it.id}>
-                      {it.name_en} ({it.item_code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Quantity Input & Remove Action Row */}
-              <div className="flex items-center gap-2">
-                <div className="flex-1 sm:w-24">
-                  {i === 0 && (
-                    <label className="hidden sm:block text-xs font-bold text-slate-700 mb-1.5 text-center">
-                      {t(lang, "Qty", "ප්‍රමාණය")}
-                    </label>
-                  )}
-                  <input
-                    type="number"
-                    min={1}
-                    value={row.qty}
-                    onChange={(e) =>
-                      setRow(
-                        row.rowId,
-                        "qty",
-                        parseInt(e.target.value) || 1
-                      )
-                    }
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-900 text-center outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => removeRow(row.rowId)}
-                  disabled={rows.length === 1}
-                  className="h-10 w-10 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-all disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-slate-400 shrink-0 cursor-pointer"
-                  title={t(lang, "Remove row", "පේළිය ඉවත් කරන්න")}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+        {rows.length > 0 && <div className="space-y-2">{rows.map((row) => <div key={row.rowId} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-slate-800">{lang === "en" ? row.item.name_en : row.item.name_si || row.item.name_en}</p><p className="mt-0.5 text-[10px] font-medium text-slate-500">{row.item.item_code}</p></div><div className="flex items-center gap-2"><label className="text-[10px] font-bold text-slate-500">{t(lang, "Qty", "ප්‍රමාණය")}</label><input type="number" min={1} value={row.qty} onChange={(e) => setQuantity(row.rowId, parseInt(e.target.value) || 1)} className="h-10 w-20 rounded-xl border border-slate-200 bg-white px-3 text-center text-xs font-bold text-slate-900"/><button type="button" onClick={() => removeRow(row.rowId)} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600" title={t(lang, "Remove item", "භාණ්ඩය ඉවත් කරන්න")}><Trash2 className="h-4 w-4"/></button></div></div>)}</div>}
+        {selectionError && <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">{selectionError}</p>}
+        {!pickerOpen ? <button type="button" onClick={openPicker} disabled={(isCommissioner && !selectedDivisionId) || (isAo && reqType === "ds_office" && !selectedOrgId)} className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-bold text-white hover:bg-blue-500 disabled:opacity-50"><PlusCircle className="h-4 w-4"/>{t(lang, rows.length ? "Add another item" : "Choose items", rows.length ? "තවත් භාණ්ඩයක් එක් කරන්න" : "භාණ්ඩ තෝරන්න")}</button> : <section className="rounded-2xl border border-slate-200 bg-slate-50/50 p-3 sm:p-4">
+          <div className="mb-3 flex items-center justify-between"><div><h4 className="text-xs font-bold text-slate-800">{t(lang, "Browse items by category", "කාණ්ඩ අනුව භාණ්ඩ සොයන්න")}</h4><p className="mt-1 text-[10px] text-slate-500">{t(lang, "Choose categories to find an item.", "භාණ්ඩයක් සොයා ගැනීමට කාණ්ඩ තෝරන්න.")}</p></div><button type="button" onClick={() => setPickerOpen(false)} aria-label={t(lang, "Close item selector", "භාණ්ඩ තේරීම වසන්න")} className="rounded-lg p-2 text-slate-400 hover:bg-white"><X className="h-4 w-4"/></button></div>
+          {categoryError && <p className="mb-3 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{categoryError}</p>}
+          <div className="grid gap-3 md:grid-cols-3">
+            <div className={`${mobileStep === 1 ? "" : "hidden"} rounded-xl border border-slate-200 bg-white md:block`}><h5 className="border-b border-slate-100 px-3 py-2.5 text-[10px] font-bold uppercase text-slate-500">{t(lang, "Main categories", "ප්‍රධාන කාණ්ඩ")}</h5><div className="max-h-64 space-y-1 overflow-y-auto p-2">{loadingCategories ? <p className="p-3 text-xs text-slate-500">{t(lang, "Loading categories…", "කාණ්ඩ පූරණය වෙමින්…")}</p> : mainCategories.map((category) => <button key={category.id} type="button" onClick={() => { setMainCategoryId(category.id); setSecondaryCategoryId(null); setItemSearch(""); setMobileStep(2); }} className={`w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold ${mainCategoryId === category.id ? "bg-blue-50 text-blue-700 ring-1 ring-blue-200" : "text-slate-700 hover:bg-slate-50"}`}>{lang === "en" ? category.name_en : category.name_si || category.name_en}</button>)}{!loadingCategories && !mainCategories.length && <p className="p-3 text-xs text-slate-500">{t(lang, "No categories available.", "කාණ්ඩ නොමැත.")}</p>}</div></div>
+            <div className={`${mobileStep === 2 ? "" : "hidden"} rounded-xl border border-slate-200 bg-white md:block`}>
+              <h5 className="border-b border-slate-100 px-3 py-2.5 text-[10px] font-bold uppercase text-slate-500">{t(lang, "Secondary categories", "උප කාණ්ඩ")}</h5>
+              <div className="max-h-64 space-y-1 overflow-y-auto p-2">
+                {!mainCategoryId ? <p className="p-3 text-xs text-slate-500">{t(lang, "Choose a main category first.", "පළමුව ප්‍රධාන කාණ්ඩයක් තෝරන්න.")}</p> : secondaryCategories.length ? secondaryCategories.map((category) => <button key={category.id} type="button" onClick={() => { setSecondaryCategoryId(category.id); setItemSearch(""); setSelectionError(""); setMobileStep(3); }} className={`w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold ${secondaryCategoryId === category.id ? "bg-blue-50 text-blue-700 ring-1 ring-blue-200" : "text-slate-700 hover:bg-slate-50"}`}>{lang === "en" ? category.name_en : category.name_si || category.name_en}</button>) : <p className="p-3 text-xs text-slate-500">{t(lang, "No secondary categories found.", "උප කාණ්ඩ නොමැත.")}</p>}
               </div>
             </div>
-          ))}
-        </div>
-
-        {/* ADD ITEM ROW BUTTON */}
-        <button
-          type="button"
-          onClick={addRow}
-          className="inline-flex items-center gap-2 text-xs font-bold text-blue-600 hover:text-blue-700 transition-colors pt-1 cursor-pointer"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>{t(lang, "Add another item", "තවත් භාණ්ඩයක් එකතු කරන්න")}</span>
-        </button>
-
-        {/* NOTES TEXTAREA */}
+            <div className={`${mobileStep === 3 ? "" : "hidden"} rounded-xl border border-slate-200 bg-white md:block`}>
+              <h5 className="border-b border-slate-100 px-3 py-2.5 text-[10px] font-bold uppercase text-slate-500">{t(lang, "Items", "භාණ්ඩ")}</h5>
+              <div className="space-y-2 p-2">
+                {secondaryCategoryId !== null && <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400"/><input value={itemSearch} onChange={(e) => setItemSearch(e.target.value)} placeholder={t(lang, "Search by name or code", "නම හෝ කේතය අනුව සොයන්න")} className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs"/></div>}
+                <div className="max-h-56 space-y-1 overflow-y-auto">
+                  {!secondaryCategoryId ? <p className="p-3 text-xs text-slate-500">{t(lang, "Choose a secondary category first.", "පළමුව උප කාණ්ඩයක් තෝරන්න.")}</p> : loadingItems ? <p className="p-3 text-xs text-slate-500">{t(lang, "Loading items…", "භාණ්ඩ පූරණය වෙමින්…")}</p> : itemError ? <p className="p-3 text-xs text-rose-600">{itemError}</p> : filteredItems.length ? filteredItems.map((item) => {
+                    const checked = selectedItemIds.has(item.id);
+                    return <div key={item.id} className={`flex flex-col gap-2 rounded-lg border px-2.5 py-2 lg:flex-row lg:items-center lg:justify-between lg:gap-3 ${checked ? "border-blue-200 bg-blue-50/70" : "border-transparent hover:bg-slate-50"}`}>
+                      <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5 lg:items-center">
+                        <input type="checkbox" checked={checked} onChange={() => toggleItemSelection(item.id)} className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-blue-600 lg:mt-0"/>
+                        <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-slate-800">{lang === "en" ? item.name_en : item.name_si || item.name_en}</span><span className="mt-0.5 block truncate text-[10px] text-slate-500">{item.item_code}</span></span>
+                      </label>
+                      {checked && <div className="mt-1 flex shrink-0 items-center gap-2 pl-6 lg:mt-0 lg:pl-0"><label htmlFor={`quantity-${item.id}`} className="text-[10px] font-semibold text-slate-500">{t(lang, "Qty", "ප්‍රමාණය")}</label><input id={`quantity-${item.id}`} type="number" min={1} value={selectedQuantities[item.id] ?? 1} onChange={(e) => setSelectedQuantities((current) => ({ ...current, [item.id]: Math.max(1, parseInt(e.target.value) || 1) }))} className="h-8 w-20 rounded-lg border border-slate-200 bg-white px-2 text-center text-xs font-bold"/></div>}
+                    </div>;
+                  }) : <p className="p-3 text-xs text-slate-500">{t(lang, "No matching items found.", "ගැළපෙන භාණ්ඩ හමු නොවීය.")}</p>}
+                </div>
+                {selectedItemIds.size > 0 && <button type="button" onClick={addSelectedItems} className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 text-xs font-bold text-white hover:bg-blue-500"><PlusCircle className="h-4 w-4"/>{t(lang, `Add ${selectedItemIds.size} selected item(s)`, `තෝරාගත් භාණ්ඩ ${selectedItemIds.size}ක් එක් කරන්න`)}</button>}
+              </div>
+            </div>
+          </div>
+          <div className="mt-3 flex items-center justify-between md:hidden"><button type="button" disabled={mobileStep === 1} onClick={() => setMobileStep((step) => Math.max(1, step - 1))} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold disabled:opacity-40">{t(lang, "Back", "ආපසු")}</button><span className="text-[10px] font-semibold text-slate-400">{t(lang, `Step ${mobileStep} of 3`, `පියවර 3න් ${mobileStep}`)}</span></div>
+        </section>}
         <div className="pt-2 border-t border-slate-100">
           <label className="block text-xs font-bold text-slate-700 mb-1.5">
             {t(lang, "Notes (optional)", "සටහන් (අවශ්‍ය නම්)")}

@@ -16,21 +16,21 @@
 </head>
 <body>
     @include('reports._department-header')
-    <h1>Current Stock Report</h1>
+    <h1>Current Stock Report{{ $divisionName ? ' — ' . $divisionName : '' }}</h1>
     <div class="meta">Generated: {{ $generatedAt->format('F j, Y g:i A') }}</div>
     <table>
         <thead>
             <tr>
-                <th>Division</th><th>Code</th><th>Item</th><th>Category</th><th>Unit</th>
+                <th>Code</th><th>Item</th>@if ($showDivision)<th>Division</th>@endif<th>Category</th><th>Unit</th>
                 <th>On Hand</th><th>Reorder Level</th><th>Status</th>
             </tr>
         </thead>
         <tbody>
             @foreach ($rows as $row)
             <tr>
-                <td>{{ $row['division_name'] }}</td>
                 <td>{{ $row['item_code'] }}</td>
                 <td>{{ $row['name_en'] }}</td>
+                @if ($showDivision)<td>{{ $row['division_name'] }}</td>@endif
                 <td>{{ $row['category'] }}</td>
                 <td>{{ $row['unit'] }}</td>
                 <td>{{ $row['quantity_on_hand'] }}</td>

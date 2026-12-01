@@ -59,6 +59,7 @@ class StoreStockRequestRequest extends FormRequest
             $this->validateInstitutionOrganization($validator);
             $this->validateDsOffice($validator);
             $this->validateItemsBelongToTargetDivision($validator);
+            $this->validateItemsHaveActiveSecondaryCategories($validator);
         });
 
         $items = $this->input('items', []);
@@ -161,6 +162,43 @@ class StoreStockRequestRequest extends FormRequest
             $validator->errors()->add(
                 'items',
                 'One or more selected items do not belong to the selected store/division.',
+            );
+        }
+    }
+
+    /**
+     * Request items must belong to an active secondary category whose main
+     * category is also active. The request payload intentionally remains item
+     * IDs and quantities, so the server verifies the stored category chain.
+     */
+    private function validateItemsHaveActiveSecondaryCategories(Validator $validator): void
+    {
+        $itemIds = collect($this->input('items', []))->pluck('item_id')->filter();
+
+        if ($itemIds->isEmpty()) {
+            return;
+        }
+
+        $invalidItemIds = Item::query()
+            ->whereIn('id', $itemIds)
+            ->where(function ($itemQuery) {
+                $itemQuery
+                    ->where('is_active', false)
+                    ->orWhereDoesntHave('category', function ($categoryQuery) {
+                        $categoryQuery
+                            ->where('is_active', true)
+                            ->whereNotNull('parent_category_id')
+                            ->whereHas('parent', fn ($mainQuery) => $mainQuery
+                                ->where('is_active', true)
+                                ->whereNull('parent_category_id'));
+                    });
+            })
+            ->pluck('id');
+
+        if ($invalidItemIds->isNotEmpty()) {
+            $validator->errors()->add(
+                'items',
+                'Each requested item must be active and belong to an active secondary category.',
             );
         }
     }

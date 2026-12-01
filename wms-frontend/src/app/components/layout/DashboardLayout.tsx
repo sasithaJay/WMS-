@@ -155,6 +155,7 @@ export function DashboardLayout({
             lang={lang}
             setLang={setLang}
             title={title}
+            onNavigate={setActiveNav}
             onMobileMenuToggle={() => setSidebarCollapsed((c) => !c)}
           />
 

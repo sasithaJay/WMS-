@@ -10,12 +10,14 @@ export function Topbar({
   title,
   subtitle,
   onMobileMenuToggle,
+  onNavigate,
 }: {
   lang: Lang;
   setLang: (l: Lang) => void;
   title: string;
   subtitle?: string;
   onMobileMenuToggle?: () => void;
+  onNavigate?: (id: string) => void;
 }) {
   const defaultSubtitle = t(
     lang,
@@ -58,7 +60,7 @@ export function Topbar({
       {/* RIGHT ACTIONS */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <div className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/80 border border-slate-200/70 hover:bg-white transition-colors">
-          <NotificationBell lang={lang} />
+          <NotificationBell lang={lang} onNavigate={onNavigate} />
         </div>
 
         <div className="flex items-center rounded-xl bg-white/80 border border-slate-200/70 p-0.5">

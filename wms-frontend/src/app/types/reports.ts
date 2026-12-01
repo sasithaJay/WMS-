@@ -106,5 +106,26 @@ export interface ReportFilters {
   month?: number;
   year?: number;
   status?: string;
+  stock_status?: Array<"OUT" | "LOW" | "NORMAL">;
   requester?: string;
+  requester_ids?: number[];
+  ds_office_ids?: number[];
+  item_ids?: number[];
+  supplier?: string;
+  grn_number?: string;
+  suppliers?: string[];
+  grn_numbers?: string[];
+  institution_ids?: number[];
+  details?: "both" | "received" | "issued";
+  show_transaction_details?: 0 | 1;
+  context_type?: "PERSONAL" | "SECTION_COMMON" | "INSTITUTION" | "DS_OFFICE";
+}
+
+export interface MyRequestReportRow {
+  id: number;
+  reference_number: string;
+  date: string | null;
+  status: string;
+  items: { item_code: string; name: string; quantity: number }[];
+  approved_by: { name: string; position: string }[];
 }

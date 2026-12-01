@@ -10,7 +10,16 @@ const STATUS_STYLES: Record<StockReportRow["status"], string> = {
   NORMAL: "bg-green-100 text-green-700",
 };
 
-export function StockReportTable({ lang, rows }: { lang: Lang; rows: StockReportRow[] }) {
+export function StockReportTable({ lang, rows, showDivision = true }: { lang: Lang; rows: StockReportRow[]; showDivision?: boolean }) {
+  const headers = [
+    t(lang, "Code", "කේතය"),
+    t(lang, "Item", "භාණ්ඩය"),
+    ...(showDivision ? [t(lang, "Division", "අංශය")] : []),
+    t(lang, "Category", "වර්ගය"),
+    t(lang, "Qty", "ප්‍රමාණය"),
+    t(lang, "Reorder", "නැවත ඇණවුම්"),
+    t(lang, "Status", "තත්ත්වය"),
+  ];
   return (
     <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-100">
@@ -20,7 +29,7 @@ export function StockReportTable({ lang, rows }: { lang: Lang; rows: StockReport
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-white">
             <tr className="bg-gray-50 border-b border-gray-100">
-              {[t(lang, "Division", "අංශය"), t(lang, "Code", "කේතය"), t(lang, "Item", "භාණ්ඩය"), t(lang, "Category", "වර්ගය"), t(lang, "Qty", "ප්‍රමාණය"), t(lang, "Reorder", "නැවත ඇණවුම්"), t(lang, "Status", "තත්ත්වය")].map((h) => (
+              {headers.map((h) => (
                 <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
               ))}
             </tr>
@@ -28,9 +37,9 @@ export function StockReportTable({ lang, rows }: { lang: Lang; rows: StockReport
           <tbody className="divide-y divide-gray-50">
             {rows.map((r) => (
               <tr key={r.item_code} className="hover:bg-gray-50/50 transition-colors">
-                <td className="px-5 py-3 text-gray-500 text-xs">{r.division_name}</td>
                 <td className="px-5 py-3 font-mono text-xs">{r.item_code}</td>
                 <td className="px-5 py-3 font-medium text-gray-900">{r.name_en}</td>
+                {showDivision && <td className="px-5 py-3 text-gray-500 text-xs">{r.division_name}</td>}
                 <td className="px-5 py-3 text-gray-500 text-xs">{r.category}</td>
                 <td className="px-5 py-3 font-semibold">{r.quantity_on_hand}</td>
                 <td className="px-5 py-3 text-gray-500">{r.reorder_level}</td>

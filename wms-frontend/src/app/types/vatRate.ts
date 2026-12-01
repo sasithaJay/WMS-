@@ -16,6 +16,7 @@ export interface VatRate {
   };
   reviewer?: { staff_profile?: { full_name: string } };
   review_comment: string | null;
+  effective_from?: string | null;
   created_at: string;
   reviewed_at: string | null;
 }

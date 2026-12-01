@@ -5,6 +5,7 @@ import { MonthlyRequestStatus } from "../../components/requests/MonthlyRequestSt
 import { MyRequestsTable } from "../../components/requests/MyRequestsTable";
 import { RequestForm } from "../../components/requests/RequestForm";
 import { SettingsScreen } from "../../components/settings/SettingsScreen";
+import { ReportsPanel } from "../../components/reports/ReportsPanel";
 import type { Lang } from "../../types";
 
 export function InstitutionDashboard({ lang, setLang, onLogout }: { lang: Lang; setLang: (l: Lang) => void; onLogout: () => void }) {
@@ -31,6 +32,7 @@ export function InstitutionDashboard({ lang, setLang, onLogout }: { lang: Lang; 
           setActiveNav("requests");
         }} />}
       {activeNav === "settings" && <SettingsScreen lang={lang} role={role} />}
+      {activeNav === "reports" && <ReportsPanel lang={lang} role={role} />}
     </DashboardLayout>
   );
 }

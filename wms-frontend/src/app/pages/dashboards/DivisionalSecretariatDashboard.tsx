@@ -8,6 +8,7 @@ import { SettingsScreen } from "../../components/settings/SettingsScreen";
 import { t } from "../../constants/translations";
 import { ShieldCheck } from "lucide-react";
 import type { Lang } from "../../types";
+import { ReportsPanel } from "../../components/reports/ReportsPanel";
 
 export function DivisionalSecretariatDashboard({ lang, setLang, onLogout }: { lang: Lang; setLang: (l: Lang) => void; onLogout: () => void }) {
   const [activeNav, setActiveNav] = usePersistentActiveNav("DIVISIONAL_SECRETARIAT");
@@ -32,6 +33,7 @@ export function DivisionalSecretariatDashboard({ lang, setLang, onLogout }: { la
           setActiveNav("requests");
         }} />}
       {activeNav === "settings" && <SettingsScreen lang={lang} role={role} />}
+      {activeNav === "reports" && <ReportsPanel lang={lang} role={role} />}
     </DashboardLayout>
   );
 }

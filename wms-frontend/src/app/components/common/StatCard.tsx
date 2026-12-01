@@ -7,6 +7,7 @@ export function StatCard({
   color = "blue",
   bgColor = "bgBlue",
   icon,
+  onClick,
 }: {
   label: string;
   value: string | number;
@@ -14,6 +15,7 @@ export function StatCard({
   color?: "blue" | "green" | "amber" | "red" | "purple";
   bgColor?: "bgBlue" | "bgGreen" | "bgAmber" | "bgRed" | "bgPurple";
   icon: React.ReactNode;
+  onClick?: () => void;
 }) {
   const badgeStyles = {
     blue: "bg-blue-50 text-blue-600 border-blue-100",
@@ -33,7 +35,11 @@ export function StatCard({
 
   return (
     <div
-      className={`relative flex items-start gap-4 rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_8px_rgba(15,23,42,0.035)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_5px_16px_rgba(15,23,42,0.07)] ${containerBgStyles[bgColor]}`}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onClick={onClick}
+      onKeyDown={onClick ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onClick(); } } : undefined}
+      className={`relative flex items-start gap-4 rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_8px_rgba(15,23,42,0.035)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_5px_16px_rgba(15,23,42,0.07)] ${onClick ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" : ""} ${containerBgStyles[bgColor]}`}
     >
       {/* Icon Badge */}
       <div

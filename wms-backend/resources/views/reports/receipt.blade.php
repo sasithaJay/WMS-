@@ -15,23 +15,24 @@
 </head>
 <body>
     @include('reports._department-header')
-    <h1>Receipt Report</h1>
+    <h1>Receipt Report{{ $divisionName ? ' — ' . $divisionName : '' }}</h1>
     <div class="meta">
         Period: {{ $from ?? 'All time' }} — {{ $to ?? 'Present' }} ·
         Generated: {{ $generatedAt->format('F j, Y g:i A') }}
     </div>
     @foreach ($rows as $receipt)
     <div class="grn-block">
-        <div class="grn-header">{{ $receipt['grn_number'] }} — {{ $receipt['supplier_name'] }} ({{ $receipt['confirmed_at'] }})</div>
+        <div class="grn-header">{{ $receipt['supplier_name'] }} ({{ $receipt['confirmed_at'] }})</div>
         <table width="100%" style="width:100%; table-layout:fixed;">
-            <thead><tr><th width="38%">Division</th><th width="21%">Item Code</th><th width="25%">Item</th><th width="16%">Qty Received</th></tr></thead>
+            <thead><tr><th>GRN</th><th>Item Code</th><th>Item</th>@if ($showDivision)<th>Division</th>@endif<th>Qty Received</th></tr></thead>
             <tbody>
                 @foreach ($receipt['items'] as $item)
                 <tr>
-                    <td width="38%">{{ $receipt['division_name'] }}</td>
-                    <td width="21%">{{ $item['item_code'] }}</td>
-                    <td width="25%">{{ $item['name_en'] }}</td>
-                    <td width="16%">{{ $item['quantity_received'] }}</td>
+                    <td>{{ $receipt['grn_number'] }}</td>
+                    <td>{{ $item['item_code'] }}</td>
+                    <td>{{ $item['name_en'] }}</td>
+                    @if ($showDivision)<td>{{ $receipt['division_name'] }}</td>@endif
+                    <td style="text-align:left;">{{ $item['quantity_received'] }}</td>
                 </tr>
                 @endforeach
             </tbody>

@@ -16,7 +16,7 @@
 </head>
 <body>
     @include('reports._department-header')
-    <h1>Officer / Institutions / DS Office Request Report</h1>
+    <h1>Officer/Institution/DS Office Request Report{{ $divisionName ? ' — ' . $divisionName : '' }}</h1>
     <div class="meta">
         Period: {{ $from ?? 'All time' }} — {{ $to ?? 'Present' }} ·
         Generated: {{ $generatedAt->format('F j, Y g:i A') }}
@@ -25,24 +25,21 @@
     <div class="officer-block">
         <div class="officer-header">{{ $group['officer_name'] }} ({{ $group['division_name'] }})</div>
         <table>
-            <thead><tr><th>Division</th><th>Request No.</th><th>Context</th><th>Status</th><th>Date</th><th>Items Count</th><th>Items</th></tr></thead>
+            <thead><tr><th>Item Code</th><th>Item</th>@if ($showDivision)<th>Division</th>@endif<th>Request No.</th><th>Context</th><th>Status</th><th>Date</th><th>Quantity</th></tr></thead>
             <tbody>
                 @foreach ($group['requests'] as $r)
+                @foreach ($r['items'] as $item)
                 <tr>
-                    <td>{{ $r['division_name'] }}</td>
+                    <td>{{ $item['item_code'] }}</td>
+                    <td>{{ $item['name_en'] }}</td>
+                    @if ($showDivision)<td>{{ $r['division_name'] }}</td>@endif
                     <td>{{ $r['request_number'] }}</td>
                     <td>{{ $r['request_context'] }}</td>
                     <td>{{ $r['status'] }}</td>
                     <td>{{ $r['submitted_at'] }}</td>
-                    <td>{{ $r['item_count'] }}</td>
-                    <td>
-                        <ul style="margin:0; padding:0; list-style:none;">
-                            @foreach ($r['items'] as $item)
-                                <li>{{ $item['item_code'] }} - {{ $item['name_en'] }} ({{ $item['quantity_requested'] }})</li>
-                            @endforeach
-                        </ul>
-                    </td>
+                    <td>{{ $item['quantity_requested'] }}</td>
                 </tr>
+                @endforeach
                 @endforeach
             </tbody>
         </table>

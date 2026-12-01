@@ -7,6 +7,7 @@ import { RequestForm } from "../../components/requests/RequestForm";
 import { RecommendationQueue } from "../../components/requests/RecommendationQueue";
 import { SettingsScreen } from "../../components/settings/SettingsScreen";
 import type { Lang } from "../../types";
+import { ReportsPanel } from "../../components/reports/ReportsPanel";
 
 export function SectionHeadDashboard({ lang, setLang, onLogout }: { lang: Lang; setLang: (l: Lang) => void; onLogout: () => void }) {
   const [activeNav, setActiveNav] = usePersistentActiveNav("SECTION_HEAD");
@@ -34,6 +35,7 @@ export function SectionHeadDashboard({ lang, setLang, onLogout }: { lang: Lang; 
         }} />}
       {activeNav === "recommend" && <RecommendationQueue lang={lang} />}
       {activeNav === "settings" && <SettingsScreen lang={lang} role={role} />}
+      {activeNav === "reports" && <ReportsPanel lang={lang} role={role} />}
     </DashboardLayout>
   );
 }

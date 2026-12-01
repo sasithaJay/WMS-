@@ -38,6 +38,7 @@ export interface InventoryItem {
 
   item_code: string;
   name_en: string;
+  name_si: string;
   description: string | null;
   barcode: string | null;
   reorder_level: number;

@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\VatRateController;
 use App\Http\Controllers\Api\Admin\BackupController;
 use App\Http\Controllers\Api\Admin\CommissionerAccountController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\MyRequestReportController;
 
 //Public Routes
 
@@ -70,6 +71,8 @@ Route::get('/registration-options/sections', [
 */
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/my-reports/requests', [MyRequestReportController::class, 'index']);
+    Route::get('/my-reports/requests/pdf', [MyRequestReportController::class, 'pdf']);
 
     /*
     |--------------------------------------------------------------------------
@@ -385,6 +388,9 @@ Route::middleware('auth:sanctum')->group(function () {
     //Reports Routes
 
     Route::middleware('permission:reports.view')->prefix('reports')->group(function () {
+        Route::get('/requesters', [ReportController::class, 'requesters']);
+        Route::get('/items', [ReportController::class, 'reportItems']);
+        Route::get('/receipt/filter-options', [ReportController::class, 'receiptFilterOptions']);
         Route::get('/stock', [ReportController::class, 'stock']);
         Route::get('/stock/pdf', [ReportController::class, 'stockPdf']);
 

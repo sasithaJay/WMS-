@@ -22,8 +22,8 @@ export async function getPendingVatRates(): Promise<{ data: VatRate[]; current_p
   return response.data;
 }
 
-export async function approveVatRate(id: number, comment?: string): Promise<void> {
-  await api.patch(`/vat-rates/${id}/approve`, { review_comment: comment });
+export async function approveVatRate(id: number, effectiveFrom: string, comment?: string): Promise<void> {
+  await api.patch(`/vat-rates/${id}/approve`, { effective_from: effectiveFrom, review_comment: comment });
 }
 
 export async function rejectVatRate(id: number, comment: string): Promise<void> {

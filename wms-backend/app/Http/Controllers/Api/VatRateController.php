@@ -100,6 +100,7 @@ class VatRateController extends Controller
         abort_unless($vatRate->status === 'PENDING', 422, 'This request has already been reviewed.');
 
         $validated = $request->validate([
+            'effective_from' => ['required', 'date_format:Y-m-d'],
             'review_comment' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -107,6 +108,7 @@ class VatRateController extends Controller
             'status' => 'APPROVED',
             'reviewed_by' => $request->user()->id,
             'reviewed_at' => now(),
+            'effective_from' => $validated['effective_from'],
             'review_comment' => $validated['review_comment'] ?? null,
         ]);
 

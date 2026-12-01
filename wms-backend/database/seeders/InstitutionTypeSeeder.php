@@ -37,6 +37,11 @@ class InstitutionTypeSeeder extends Seeder
             'code' => 'ADULTS_HOME',
         ]);
 
+        InstitutionType::firstOrCreate(
+            ['code' => 'ELDERLY_HOME'],
+            ['name_en' => 'Elderly Home', 'name_si' => 'වැඩිහිටි නිවාසය'],
+        );
+
         InstitutionType::create([
             'name_en' => 'Child Detention Home',
             'name_si' => 'ළමා රැඳවුම් නිවාසය',

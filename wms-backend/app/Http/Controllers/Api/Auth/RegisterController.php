@@ -10,6 +10,7 @@ use App\Models\Section;
 use App\Models\StaffProfile;
 use App\Models\User;
 use App\Models\Institution;
+use App\Models\InstitutionType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -455,6 +456,8 @@ class RegisterController extends Controller
             ],
         ];
 
+        $isSocialServicesInstitution = false;
+
         if ($organizationKind === 'INSTITUTION') {
             // Selected from the seeded institutions list — division and name
             // come from this record, not from client-typed input.
@@ -464,11 +467,18 @@ class RegisterController extends Controller
                     ->where('is_active', true),
             ];
 
-            $rules['institution_type_id'] = [
-                'required',
-                Rule::exists('institution_types', 'id')
-                    ->where('is_active', true),
-            ];
+            $isSocialServicesInstitution = Institution::query()
+                ->whereKey($request->input('institution_id'))
+                ->whereHas('division', fn ($query) => $query->where('code', 'SOCIAL_SERVICES'))
+                ->exists();
+
+            if (! $isSocialServicesInstitution) {
+                $rules['institution_type_id'] = [
+                    'required',
+                    Rule::exists('institution_types', 'id')
+                        ->where('is_active', true),
+                ];
+            }
 
         } else {
             // DS_OFFICE — division is chosen freely (once per division per year,
@@ -492,7 +502,8 @@ class RegisterController extends Controller
         $user = DB::transaction(function () use (
             $request,
             $validated,
-            $organizationKind
+            $organizationKind,
+            $isSocialServicesInstitution
         ) {
             $user = User::create([
                 'username' => $request->username,
@@ -510,7 +521,9 @@ class RegisterController extends Controller
                     'division_id' => $institution->division_id,
                     'organization_kind' => 'INSTITUTION',
                     'name' => $institution->name_en,
-                    'institution_type_id' => $validated['institution_type_id'],
+                    'institution_type_id' => $isSocialServicesInstitution
+                        ? InstitutionType::query()->where('code', 'ELDERLY_HOME')->where('is_active', true)->firstOrFail()->id
+                        : $validated['institution_type_id'],
                     'address' => $validated['address'],
                     'contact_number' => $validated['contact_number'],
                 ]);
@@ -552,4 +565,4 @@ class RegisterController extends Controller
             ],
         ], 201);
     }
-}    
+}
