@@ -13,6 +13,7 @@ class VatRate extends Model
         'requested_by',
         'reviewed_by',
         'reviewed_at',
+        'effective_from',
         'review_comment',
     ];
 
@@ -21,6 +22,7 @@ class VatRate extends Model
         return [
             'percentage' => 'decimal:2',
             'reviewed_at' => 'datetime',
+            'effective_from' => 'date',
         ];
     }
 
@@ -38,10 +40,17 @@ class VatRate extends Model
      * The currently active VAT percentage — the most recently approved rate.
      * Returns 0 if no rate has ever been approved.
      */
-    public static function currentPercentage(): float
+    public static function currentPercentage(?string $forDate = null): float
     {
+        $date = $forDate ?? now()->toDateString();
         $latest = self::where('status', 'APPROVED')
-            ->latest('reviewed_at')
+            ->where(function ($query) use ($date) {
+                $query->whereNull('effective_from')
+                    ->orWhereDate('effective_from', '<=', $date);
+            })
+            ->orderByRaw('effective_from IS NULL')
+            ->orderByDesc('effective_from')
+            ->orderByDesc('reviewed_at')
             ->first();
 
         return $latest ? (float) $latest->percentage : 0.0;

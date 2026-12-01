@@ -10,6 +10,7 @@ import { SettingsScreen } from "../../components/settings/SettingsScreen";
 import type { Lang, DashTab } from "../../types";
 import { DashboardMyView } from "../../components/dashboard/DashboardMyView";
 import { VatRateApprovalQueue } from "../../components/requests/VatRateApprovalQueue";
+import { PendingItemUpdateRequestsQueue } from "../../components/inventory/PendingItemUpdateRequestsQueue";
 
 export function AccountantDashboard({ lang, setLang, onLogout }: { lang: Lang; setLang: (l: Lang) => void; onLogout: () => void }) {
   const [activeNav, setActiveNav] = usePersistentActiveNav("ACCOUNTANT");
@@ -35,6 +36,7 @@ export function AccountantDashboard({ lang, setLang, onLogout }: { lang: Lang; s
         }} />}
       {activeNav === "approve" && <ApprovalQueue lang={lang} />}
       {activeNav === "vat-approve" && <VatRateApprovalQueue lang={lang} />}
+      {activeNav === "item-updates" && <PendingItemUpdateRequestsQueue lang={lang} />}
       {activeNav === "reports" && <ReportsPanel lang={lang} role={role} />}
       {activeNav === "settings" && <SettingsScreen lang={lang} role={role} />}
     </DashboardLayout>

@@ -28,13 +28,14 @@
     @forelse ($divisions as $division)
     <section class="division">
         <h2>{{ $division['division_name'] }}</h2>
+        @if (($details ?? 'both') !== 'issued')
         <h3>Received Items</h3>
         @if (count($division['received_items']))
         <table>
-            <thead><tr><th>Item Code</th><th>Item Name</th><th>Supplier</th><th>GRN / Reference</th><th>Received Date</th><th class="number">Quantity</th><th>Unit</th><th class="number">Total Amount with VAT (Rs.)</th></tr></thead>
+            <thead><tr><th>GRN / Reference</th><th>Item Code</th><th>Item Name</th><th>Supplier</th><th>Received Date</th><th class="number">Quantity</th><th>Unit</th><th class="number">Total Amount with VAT (Rs.)</th></tr></thead>
             <tbody>
                 @foreach ($division['received_items'] as $item)
-                <tr><td>{{ $item['item_code'] }}</td><td>{{ $item['item_name'] }}</td><td>{{ $item['supplier_name'] }}</td><td>{{ $item['reference_number'] ?? '—' }}</td><td>{{ $item['date'] ?? '—' }}</td><td class="number">{{ number_format($item['quantity'], 3) }}</td><td>{{ $item['unit'] }}</td><td class="number">{{ $item['total_amount_with_vat'] === null ? '—' : 'Rs. ' . number_format($item['total_amount_with_vat'], 2) }}</td></tr>
+                <tr><td>{{ $item['reference_number'] ?? '—' }}</td><td>{{ $item['item_code'] }}</td><td>{{ $item['item_name'] }}</td><td>{{ $item['supplier_name'] }}</td><td>{{ $item['date'] ?? '—' }}</td><td class="number">{{ number_format($item['quantity'], 3) }}</td><td>{{ $item['unit'] }}</td><td class="number">{{ $item['total_amount_with_vat'] === null ? '—' : 'Rs. ' . number_format($item['total_amount_with_vat'], 2) }}</td></tr>
                 @endforeach
             </tbody>
         </table>
@@ -42,14 +43,16 @@
         @else
         <div class="empty">No items received in this period.</div>
         @endif
+        @endif
 
+        @if (($details ?? 'both') !== 'received')
         <h3 class="issued">Issued Items</h3>
         @if (count($division['issued_items']))
         <table>
-            <thead><tr><th>Item Code</th><th>Item Name</th><th class="number">Quantity</th><th>Unit</th><th>Issue Date</th><th>Request / Issue Reference</th></tr></thead>
+            <thead><tr><th>Request / Issue Reference</th><th>Item Code</th><th>Item Name</th><th class="number">Quantity</th><th>Unit</th><th>Issue Date</th></tr></thead>
             <tbody>
                 @foreach ($division['issued_items'] as $item)
-                <tr><td>{{ $item['item_code'] }}</td><td>{{ $item['item_name'] }}</td><td class="number">{{ number_format($item['quantity'], 3) }}</td><td>{{ $item['unit'] }}</td><td>{{ $item['date'] ?? '—' }}</td><td>{{ $item['reference_number'] ?? '—' }}</td></tr>
+                <tr><td>{{ $item['reference_number'] ?? '—' }}</td><td>{{ $item['item_code'] }}</td><td>{{ $item['item_name'] }}</td><td class="number">{{ number_format($item['quantity'], 3) }}</td><td>{{ $item['unit'] }}</td><td>{{ $item['date'] ?? '—' }}</td></tr>
                 @endforeach
             </tbody>
         </table>
@@ -57,7 +60,8 @@
         @else
         <div class="empty">No items issued in this period.</div>
         @endif
-        @if (count($division['received_items']))
+        @endif
+        @if (($showTransactionDetails ?? false) && ($details ?? 'both') !== 'issued' && count($division['received_items']))
         <div class="report-total">
             <div>GRN subtotal for this division: Rs. {{ number_format($division['receipt_subtotal'], 2) }}</div>
             <div>VAT: Rs. {{ number_format($division['receipt_vat'], 2) }}</div>

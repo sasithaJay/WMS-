@@ -110,6 +110,7 @@ export function RegisterPage({
     () => divisions.find((division) => division.id === divisionId),
     [divisions, divisionId],
   );
+  const isSocialServicesInstitution = accountType === "institution" && selectedDivision?.code === "SOCIAL_SERVICES";
 
   // Whether Selected Staff Role Requires Section
   const requiresSection =
@@ -328,7 +329,7 @@ export function RegisterPage({
       if (accountType === "institution") {
         if (
           !form.institutionId ||
-          !form.institutionTypeId ||
+          (!isSocialServicesInstitution && !form.institutionTypeId) ||
           !form.address ||
           !form.contact ||
           !form.cpName ||
@@ -427,7 +428,7 @@ export function RegisterPage({
           password: form.password,
           password_confirmation: form.confirmPassword,
           institution_id: Number(form.institutionId),
-          institution_type_id: Number(form.institutionTypeId),
+          ...(!isSocialServicesInstitution ? { institution_type_id: Number(form.institutionTypeId) } : {}),
           address: form.address,
           contact_number: form.contact,
           contact_person_name: form.cpName,
@@ -994,6 +995,7 @@ export function RegisterPage({
                         </div>
                       )}
 
+                      {!isSocialServicesInstitution && (
                       <div>
                         <label className="block text-xs font-semibold text-slate-300 mb-1.5">
                           {t(lang, "Institution Type", "ආයතන වර්ගය")}
@@ -1026,6 +1028,7 @@ export function RegisterPage({
                           ))}
                         </select>
                       </div>
+                      )}
 
                       {renderInputField("address", "Address", "ලිපිනය")}
                       {renderInputField(

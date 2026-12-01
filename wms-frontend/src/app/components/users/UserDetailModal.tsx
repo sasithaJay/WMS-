@@ -1,4 +1,4 @@
-import { X, User, Building2, IdCard, Phone, Mail, Hash, Shield, MapPin } from "lucide-react";
+import { X, User, Building2, IdCard, Phone, Mail, Hash, Shield, MapPin, UserCheck, Loader2, AlertCircle } from "lucide-react";
 import { t } from "../../constants/translations";
 import type { Lang } from "../../types";
 import type { PendingRegistration } from "../../../services/userService";
@@ -6,10 +6,16 @@ import type { PendingRegistration } from "../../../services/userService";
 export function UserDetailModal({
   lang,
   registration,
+  activating,
+  error,
+  onActivate,
   onClose,
 }: {
   lang: Lang;
   registration: PendingRegistration;
+  activating: boolean;
+  error: string;
+  onActivate: () => void;
   onClose: () => void;
 }) {
   const staff = registration.staff_profile;
@@ -178,14 +184,22 @@ export function UserDetailModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3 border-t border-slate-100 flex justify-end bg-slate-50/50">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-9 px-5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
-          >
-            {t(lang, "Close", "වසා දමන්න")}
-          </button>
+        <div className="px-6 py-3 border-t border-slate-100 bg-slate-50/50 space-y-3">
+          {error && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={onClose} className="h-9 px-5 border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl transition-all cursor-pointer">
+              {t(lang, "Close", "Close")}
+            </button>
+            <button type="button" onClick={onActivate} disabled={activating} className="h-9 px-5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5">
+              {activating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserCheck className="h-3.5 w-3.5" />}
+              <span>{t(lang, "Activate", "Activate")}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

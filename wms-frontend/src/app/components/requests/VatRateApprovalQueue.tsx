@@ -9,6 +9,7 @@ import { t } from "../../constants/translations";
 import { EmptyState } from "../common/EmptyState";
 import type { Lang } from "../../types";
 import type { VatRate } from "../../types/vatRate";
+import { useBadgeRefresh } from "../../context/BadgeRefreshContext";
 
 function formatPercent(value: number): string {
   return `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}%`;
@@ -21,12 +22,21 @@ function formatRequestDate(value: string, lang: Lang): string {
   });
 }
 
+function localDateString(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function VatRateApprovalQueue({ lang }: { lang: Lang }) {
+  const { triggerBadgeRefresh } = useBadgeRefresh();
   const [requests, setRequests] = useState<VatRate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [currentPercentage, setCurrentPercentage] = useState<number | null>(null);
+  const [effectiveDates, setEffectiveDates] = useState<Record<number, string>>({});
 
   const [rejectingId, setRejectingId] = useState<number | null>(null);
   const [comment, setComment] = useState("");
@@ -60,8 +70,9 @@ export function VatRateApprovalQueue({ lang }: { lang: Lang }) {
     try {
       setBusyId(id);
       setError("");
-      await approveVatRate(id);
+      await approveVatRate(id, effectiveDates[id] ?? localDateString());
       setRequests((current) => current.filter((r) => r.id !== id));
+      triggerBadgeRefresh();
     } catch (err) {
       console.error(err);
       setError(
@@ -84,6 +95,7 @@ export function VatRateApprovalQueue({ lang }: { lang: Lang }) {
       setError("");
       await rejectVatRate(id, comment);
       setRequests((current) => current.filter((r) => r.id !== id));
+      triggerBadgeRefresh();
       setRejectingId(null);
       setComment("");
     } catch (err) {
@@ -135,7 +147,7 @@ export function VatRateApprovalQueue({ lang }: { lang: Lang }) {
         </div>
       )}
 
-      <div className="rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 via-white to-indigo-50 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-white border border-blue-100 text-blue-600 flex items-center justify-center shadow-xs">
             <Percent className="w-5 h-5" />
@@ -260,11 +272,29 @@ export function VatRateApprovalQueue({ lang }: { lang: Lang }) {
               </div>
 
               {/* SECTION 4: Action Buttons (Side-by-side on mobile, Approve on top / Reject below on PC) */}
-              <div className="pt-3 border-t border-slate-100 flex flex-row xl:flex-col gap-2.5 xl:pt-0 xl:border-t-0 xl:border-l xl:border-slate-100 xl:pl-4 xl:justify-center">
+              <div className="pt-3 border-t border-slate-100 space-y-2.5 xl:pt-0 xl:border-t-0 xl:border-l xl:border-slate-100 xl:pl-4 xl:justify-center">
+                <div>
+                  <label htmlFor={`vat-effective-date-${r.id}`} className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    {t(lang, "Effective from", "බලපැවැත්වෙන දිනය")}
+                  </label>
+                  <input
+                    id={`vat-effective-date-${r.id}`}
+                    type="date"
+                    required
+                    value={effectiveDates[r.id] ?? localDateString()}
+                    onChange={(event) => setEffectiveDates((current) => ({ ...current, [r.id]: event.target.value }))}
+                    disabled={busyId === r.id}
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 disabled:opacity-50"
+                  />
+                  <p className="mt-1 text-[10px] leading-4 text-slate-400">
+                    {t(lang, "The current rate applies before this date.", "මෙම දිනයට පෙර වත්මන් අනුපාතය අදාළ වේ.")}
+                  </p>
+                </div>
+                <div className="flex flex-row gap-2.5 xl:flex-col">
                 <button
                   type="button"
                   onClick={() => handleApprove(r.id)}
-                  disabled={busyId === r.id}
+                  disabled={busyId === r.id || effectiveDates[r.id] === ""}
                   className="flex-1 xl:flex-none w-full h-10 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs hover:shadow-md shadow-blue-500/20 transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
                 >
                   {busyId === r.id ? (
@@ -288,6 +318,7 @@ export function VatRateApprovalQueue({ lang }: { lang: Lang }) {
                 >
                   {t(lang, "Reject", "ප්‍රතික්ෂේප")}
                 </button>
+                </div>
               </div>
             </div>
           );

@@ -7,11 +7,15 @@ export function AnnualReportTable({
   rows,
   year,
   divisionLabel,
+  details,
+  showTransactionDetails,
 }: {
   lang: Lang;
   rows: AnnualReportRow[];
   year: number;
   divisionLabel: string;
+  details?: "both" | "received" | "issued";
+  showTransactionDetails?: boolean;
 }) {
   return (
     <MonthlyReportTable
@@ -22,6 +26,8 @@ export function AnnualReportTable({
       divisionLabel={divisionLabel}
       title="Annual Inventory Transactions"
       periodLabel={String(year)}
+      details={details}
+      showTransactionDetails={showTransactionDetails}
       emptyDescription="No inventory transactions match the selected year and division."
     />
   );

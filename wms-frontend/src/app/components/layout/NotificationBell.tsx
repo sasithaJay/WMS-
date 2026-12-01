@@ -61,7 +61,20 @@ function describeNotification(n: AppNotification, lang: Lang): string {
   }
 }
 
-export function NotificationBell({ lang }: { lang: Lang }) {
+function getActionTab(n: AppNotification): string | undefined {
+  const d = n.data;
+  if (d.type === "request_needs_action") {
+    if (d.stage === "RECOMMENDATION") return "recommend";
+    if (d.stage === "APPROVAL") return "approve";
+    if (d.stage === "ISSUANCE") return "issue";
+  }
+  if (d.type === "item_update_status_changed" && d.action === "SUBMITTED") return "item-updates";
+  if (d.type === "new_account_pending") return "users";
+  if (d.type === "vat_rate_status_changed" && d.action === "SUBMITTED") return "vat-approve";
+  return undefined;
+}
+
+export function NotificationBell({ lang, onNavigate }: { lang: Lang; onNavigate?: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -73,6 +86,13 @@ export function NotificationBell({ lang }: { lang: Lang }) {
   async function handleNotificationClick(n: AppNotification) {
     if (!n.read_at) {
       await handleMarkRead(n.id);
+    }
+    const actionTab = getActionTab(n);
+    if (actionTab && onNavigate) {
+      onNavigate(actionTab);
+      setViewingNotification(null);
+      setOpen(false);
+      return;
     }
     setViewingNotification(n);
     setOpen(false); // close the dropdown, modal takes over

@@ -16,6 +16,7 @@ type NavItem = {
 };
 
 const STAFF_REQUESTER_NAV = [
+  { icon: FileText, label: "Reports", labelSi: "වාර්තා", id: "reports" },
   { icon: LayoutDashboard, label: "Dashboard", labelSi: "උපකරණ පුවරුව", id: "dashboard" },
   { icon: ClipboardList, label: "My Requests", labelSi: "මගේ ඉල්ලීම්", id: "requests" },
   { icon: PlusCircle, label: "New Request", labelSi: "නව ඉල්ලීම", id: "new" },
@@ -81,6 +82,7 @@ export const NAV_ITEMS: Record<Role, NavItem[]> = {
     { icon: ClipboardList, label: "My Requests", labelSi: "මගේ ඉල්ලීම්", id: "requests" },
     { icon: CheckCircle, label: "Approve", labelSi: "අනුමත", id: "approve"},
     { icon: Percent, label: "VAT Rate", labelSi: "VAT අනුපාතය", id: "vat-approve" },
+    { icon: ClipboardCheck, label: "Item Updates", labelSi: "භාණ්ඩ යාවත්කාලීන", id: "item-updates" },
     { icon: BarChart2, label: "Reports", labelSi: "වාර්තා", id: "reports" },
     { icon: Settings, label: "Settings", labelSi: "සැකසීම්", id: "settings" },
   ],
@@ -94,6 +96,7 @@ export const NAV_ITEMS: Record<Role, NavItem[]> = {
     { icon: Settings, label: "Settings", labelSi: "සැකසීම්", id: "settings" },
   ],
   SECTION_HEAD: [
+    { icon: FileText, label: "Reports", labelSi: "වාර්තා", id: "reports" },
     { icon: LayoutDashboard, label: "Dashboard", labelSi: "උපකරණ පුවරුව", id: "dashboard" },
     { icon: ClipboardList, label: "My Requests", labelSi: "මගේ ඉල්ලීම්", id: "requests" },
     { icon: PlusCircle, label: "New Request", labelSi: "නව ඉල්ලීම", id: "new" },
@@ -112,24 +115,28 @@ export const NAV_ITEMS: Record<Role, NavItem[]> = {
     { icon: Settings, label: "Settings", labelSi: "සැකසීම්", id: "settings" },
   ],
   DEVELOPMENT_OFFICER: [
+    { icon: FileText, label: "Reports", labelSi: "වාර්තා", id: "reports" },
     { icon: LayoutDashboard, label: "Dashboard", labelSi: "උපකරණ පුවරුව", id: "dashboard" },
     { icon: ClipboardList, label: "My Requests", labelSi: "මගේ ඉල්ලීම්", id: "requests" },
     { icon: PlusCircle, label: "New Request", labelSi: "නව ඉල්ලීම", id: "new" },
     { icon: Settings, label: "Settings", labelSi: "සැකසීම්", id: "settings" },
   ],
   OFFICER: [
+    { icon: FileText, label: "Reports", labelSi: "වාර්තා", id: "reports" },
     { icon: LayoutDashboard, label: "Dashboard", labelSi: "උපකරණ පුවරුව", id: "dashboard" },
     { icon: ClipboardList, label: "My Requests", labelSi: "මගේ ඉල්ලීම්", id: "requests" },
     { icon: PlusCircle, label: "New Request", labelSi: "නව ඉල්ලීම", id: "new" },
     { icon: Settings, label: "Settings", labelSi: "සැකසීම්", id: "settings" },
   ],
   INSTITUTION: [
+    { icon: FileText, label: "Reports", labelSi: "වාර්තා", id: "reports" },
     { icon: LayoutDashboard, label: "Dashboard", labelSi: "උපකරණ පුවරුව", id: "dashboard" },
     { icon: ClipboardList, label: "My Requests", labelSi: "මගේ ඉල්ලීම්", id: "requests" },
     { icon: PlusCircle, label: "New Request", labelSi: "නව ඉල්ලීම", id: "new" },
     { icon: Settings, label: "Settings", labelSi: "සැකසීම්", id: "settings" },
   ],
   DIVISIONAL_SECRETARIAT: [
+    { icon: FileText, label: "Reports", labelSi: "වාර්තා", id: "reports" },
     { icon: LayoutDashboard, label: "Dashboard", labelSi: "උපකරණ පුවරුව", id: "dashboard" },
     { icon: ClipboardList, label: "My Requests", labelSi: "මගේ ඉල්ලීම්", id: "requests" },
     { icon: PlusCircle, label: "New Request", labelSi: "නව ඉල්ලීම", id: "new" },
@@ -142,6 +149,16 @@ export const NAV_ITEMS: Record<Role, NavItem[]> = {
   HQSSO: STAFF_REQUESTER_NAV,
   SPO: STAFF_REQUESTER_NAV,
 };
+
+Object.values(NAV_ITEMS).forEach((items) => {
+  const reportIndex = items.findIndex((item) => item.id === "reports");
+  const settingsIndex = items.findIndex((item) => item.id === "settings");
+  if (reportIndex < 0 || settingsIndex < 0 || reportIndex === settingsIndex - 1) return;
+
+  const [reportsItem] = items.splice(reportIndex, 1);
+  const updatedSettingsIndex = items.findIndex((item) => item.id === "settings");
+  items.splice(updatedSettingsIndex, 0, reportsItem);
+});
 
 export const SECTIONS_SS = ["Institutional", "Development", "Accounts"];
 export const SECTIONS_PC = ["Institutional", "Development", "Probation"];

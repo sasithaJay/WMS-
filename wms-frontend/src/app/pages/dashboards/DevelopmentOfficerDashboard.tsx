@@ -6,6 +6,7 @@ import { MyRequestsTable } from "../../components/requests/MyRequestsTable";
 import { RequestForm } from "../../components/requests/RequestForm";
 import { SettingsScreen } from "../../components/settings/SettingsScreen";
 import type { Lang } from "../../types";
+import { ReportsPanel } from "../../components/reports/ReportsPanel";
 
 export function DevelopmentOfficerDashboard({ lang, setLang, onLogout }: { lang: Lang; setLang: (l: Lang) => void; onLogout: () => void }) {
   const [activeNav, setActiveNav] = usePersistentActiveNav("DEVELOPMENT_OFFICER");
@@ -31,6 +32,7 @@ export function DevelopmentOfficerDashboard({ lang, setLang, onLogout }: { lang:
           setActiveNav("requests");
         }} />}
       {activeNav === "settings" && <SettingsScreen lang={lang} role={role} />}
+      {activeNav === "reports" && <ReportsPanel lang={lang} role={role} />}
     </DashboardLayout>
   );
 }

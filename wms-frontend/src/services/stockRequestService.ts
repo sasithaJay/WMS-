@@ -2,6 +2,7 @@
 import api from "../api/axios";
 import type {
   CreateStockRequestPayload,
+  ApprovalItemSummary,
   StockRequest,
   StockRequestListResponse,
 } from "../app/types/stockRequests";
@@ -31,6 +32,13 @@ export async function getPendingApproval(params?: {
   return response.data;
 }
 
+export async function getPendingApprovalItemSummary(storeId?: number): Promise<ApprovalItemSummary> {
+  const response = await api.get("/stock-requests/pending-approval/item-summary", {
+    params: storeId ? { store_id: storeId } : undefined,
+  });
+  return response.data.data;
+}
+
 export async function createStockRequest(
   payload: CreateStockRequestPayload,
 ): Promise<StockRequest> {
@@ -48,6 +56,14 @@ export async function recommendStockRequest(
   payload: { remarks?: string; items?: { item_id: number; quantity: number }[] },
 ): Promise<StockRequest> {
   const response = await api.post(`/stock-requests/${id}/recommend`, payload);
+  return response.data.data ?? response.data;
+}
+
+export async function recommendStockRequestItem(
+  requestItemId: number,
+  payload: { quantity: number; remarks?: string },
+): Promise<StockRequest> {
+  const response = await api.post(`/stock-request-items/${requestItemId}/recommend`, payload);
   return response.data.data ?? response.data;
 }
 
@@ -79,7 +95,7 @@ export async function getPendingIssuance(params?: {
 
 export async function issueStockRequest(
   id: number,
-  payload: { remarks?: string; items?: { item_id: number; quantity: number }[] },
+  payload: { remarks?: string; items?: { request_item_id?: number; item_id: number; quantity: number }[] },
 ): Promise<StockRequest> {
   const response = await api.post(`/stock-requests/${id}/issue`, payload);
   return response.data.data ?? response.data;

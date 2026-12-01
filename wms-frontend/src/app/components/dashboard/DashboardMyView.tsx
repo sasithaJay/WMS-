@@ -67,6 +67,28 @@ export function DashboardMyView({
 
   if (!summary) return null;
 
+  const actionNavByStage: Record<MyViewSummary["action_required_items"][number]["stage"], string> = {
+    RECOMMENDATION: "recommend",
+    APPROVAL: "approve",
+    ISSUANCE: "issue",
+    ITEM_UPDATE: "item-updates",
+    VAT_APPROVAL: "vat-approve",
+    USER_VERIFICATION: "users",
+  };
+  const defaultActionNavByRole: Partial<Record<Role, string>> = {
+    SECTION_HEAD: "recommend",
+    ADMINISTRATIVE_OFFICER: "recommend",
+    COMMISSIONER: "approve",
+    ASSISTANT_COMMISSIONER: "approve",
+    ASSISTANT_DIRECTOR: "approve",
+    ACCOUNTANT: "approve",
+    STORE_KEEPER: "issue",
+  };
+  const firstAction = summary.action_required_items[0];
+  const actionRequiredNav = firstAction
+    ? actionNavByStage[firstAction.stage]
+    : defaultActionNavByRole[role] ?? "requests";
+
   return (
     <div className="space-y-6">
       {/* Metric Cards */}
@@ -78,6 +100,7 @@ export function DashboardMyView({
           color="blue"
           bgColor="bgBlue"
           icon={<FileText className="w-5 h-5" />}
+          onClick={() => onNavigate("requests")}
         />
         <StatCard
           label={t(lang, "Action Required", "ක්‍රියාව අවශ්‍යයි")}
@@ -86,6 +109,7 @@ export function DashboardMyView({
           color="amber"
           bgColor="bgAmber"
           icon={<ListChecks className="w-5 h-5" />}
+          onClick={() => onNavigate(actionRequiredNav)}
         />
         <StatCard
           label={t(lang, "Pending Issue", "නිකුත් කිරීමට නියමිත")}
@@ -98,6 +122,7 @@ export function DashboardMyView({
           color="purple"
           bgColor="bgPurple"
           icon={<Clock className="w-5 h-5" />}
+          onClick={() => onNavigate(role === "STORE_KEEPER" ? "issue" : "requests")}
         />
         <StatCard
           label={t(lang, "Issued", "නිකුත් කළ")}
@@ -106,6 +131,7 @@ export function DashboardMyView({
           color="green"
           bgColor="bgGreen"
           icon={<CheckCircle2 className="w-5 h-5" />}
+          onClick={() => onNavigate("requests")}
         />
       </div>
 

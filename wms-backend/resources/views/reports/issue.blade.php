@@ -13,26 +13,27 @@
 </head>
 <body>
     @include('reports._department-header')
-    <h1>Issue Report</h1>
+    <h1>Issue Report{{ $divisionName ? ' — ' . $divisionName : '' }}{{ $requesterName ? ' — ' . $requesterName : '' }}</h1>
     <div class="meta">
-        Period: {{ $from ?? 'All time' }} — {{ $to ?? 'Present' }} ·
+        Records from {{ $from ?? 'the beginning' }} to {{ $to ?? 'the present' }} are shown in this report.
         Generated: {{ $generatedAt->format('F j, Y g:i A') }}
     </div>
     <table>
         <thead>
-            <tr><th>Date</th><th>Division</th><th>Item Code</th><th>Item</th><th>Qty</th><th>Reference</th><th>Requester</th><th>Issued By</th></tr>
+            <tr><th>Reference</th><th>Item Code</th><th>Item</th><th>Issued Date</th>@if ($showDivision)<th>Division</th>@endif<th>Qty</th>@if ($showRequester)<th>Requester</th>@endif</tr>
         </thead>
         <tbody>
             @foreach ($rows as $row)
             <tr>
-                <td>{{ $row['date'] }}</td>
-                <td>{{ $row['division_name'] }}</td>
+                <td>{{ $row['reference_number'] }}</td>
                 <td>{{ $row['item_code'] }}</td>
                 <td>{{ $row['item_name'] }}</td>
+                <td>{{ $row['date'] }}</td>
+                @if ($showDivision)<td>{{ $row['division_name'] }}</td>@endif
                 <td>{{ $row['quantity'] }}</td>
-                <td>{{ $row['reference_number'] }}</td>
+                @if ($showRequester)
                 <td>{{ $row['requester_name'] }}<br><span style="color:#64748b; font-size:9px;">{{ $row['requester_position'] }}</span></td>
-                <td>{{ $row['performed_by'] }}</td>
+                @endif
             </tr>
             @endforeach
         </tbody>

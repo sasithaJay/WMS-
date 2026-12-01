@@ -56,6 +56,7 @@ class RegistrationOptionsController extends Controller
 
             'institutions' => Institution::query()
                 ->where('is_active', true)
+                ->whereRaw('LOWER(name_en) <> ?', ["warden, government children's detention home"])
                 ->select('id', 'division_id', 'code', 'name_en', 'name_si', 'district')
                 ->orderBy('name_en')
                 ->get(),

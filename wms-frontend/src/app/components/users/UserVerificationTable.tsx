@@ -77,6 +77,7 @@ export function UserVerificationTable({ lang }: { lang: Lang }) {
       setError("");
       await approveRegistration(id);
       setRegistrations((current) => current.filter((u) => u.id !== id));
+      setViewingRegistration((current) => current?.id === id ? null : current);
       triggerBadgeRefresh();
     } catch (err) {
       console.error(err);
@@ -226,6 +227,9 @@ export function UserVerificationTable({ lang }: { lang: Lang }) {
         <UserDetailModal
           lang={lang}
           registration={viewingRegistration}
+          activating={busyId === viewingRegistration.id}
+          error={error}
+          onActivate={() => handleActivate(viewingRegistration.id)}
           onClose={() => setViewingRegistration(null)}
         />
       )}

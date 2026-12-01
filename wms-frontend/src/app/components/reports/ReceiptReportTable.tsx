@@ -2,7 +2,7 @@ import { t } from "../../constants/translations";
 import type { Lang } from "../../types";
 import type { ReceiptReportRow } from "../../types/reports";
 
-export function ReceiptReportTable({ lang, rows }: { lang: Lang; rows: ReceiptReportRow[] }) {
+export function ReceiptReportTable({ lang, rows, showDivision = true }: { lang: Lang; rows: ReceiptReportRow[]; showDivision?: boolean }) {
   return (
     <div className="max-h-[420px] overflow-auto rounded-xl border border-gray-100 bg-white">
       <table className="w-full min-w-[1050px] table-fixed text-sm">
@@ -10,11 +10,11 @@ export function ReceiptReportTable({ lang, rows }: { lang: Lang; rows: ReceiptRe
           <tr className="border-b border-gray-100 bg-gray-50">
             {[
               ["GRN", "GRN"],
-              ["Supplier", "Supplier"],
-              ["Date", "Date"],
-              ["Division", "à¶…à¶‚à·à¶º"],
               ["Code", "Code"],
               ["Item", "Item"],
+              ["Supplier", "Supplier"],
+              ["Date", "Date"],
+              ...(showDivision ? [["Division", "අංශය"]] : []),
               ["Quantity", "Quantity"],
             ].map(([header, fallback]) => (
               <th key={header} className="px-4 py-2 text-left text-xs font-semibold text-gray-500">
@@ -28,12 +28,12 @@ export function ReceiptReportTable({ lang, rows }: { lang: Lang; rows: ReceiptRe
             receipt.items.map((item, index) => (
               <tr key={`${receipt.grn_number}-${index}`}>
                 <td className="px-4 py-2 font-mono text-xs font-bold text-gray-700">{receipt.grn_number}</td>
-                <td className="px-4 py-2 text-xs text-gray-600">{receipt.supplier_name}</td>
-                <td className="px-4 py-2 text-xs text-gray-600">{receipt.received_date?.split("T")[0]}</td>
-                <td className="px-4 py-2 text-xs text-gray-500">{receipt.division_name}</td>
                 <td className="px-4 py-2 font-mono text-xs text-gray-500">{item.item_code}</td>
                 <td className="px-4 py-2 text-gray-900">{item.name_en}</td>
-                <td className="px-4 py-2 text-right font-semibold">{item.quantity_received}</td>
+                <td className="px-4 py-2 text-xs text-gray-600">{receipt.supplier_name}</td>
+                <td className="px-4 py-2 text-xs text-gray-600">{receipt.received_date?.split("T")[0]}</td>
+                {showDivision && <td className="px-4 py-2 text-xs text-gray-500">{receipt.division_name}</td>}
+                <td className="px-4 py-2 text-left font-semibold">{item.quantity_received}</td>
               </tr>
             )),
           )}
